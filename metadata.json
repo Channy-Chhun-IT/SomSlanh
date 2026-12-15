@@ -1,0 +1,6 @@
+{
+  "name": "Heartpeak — Pixel Confession Quest",
+  "description": "A cozy 16-bit alpine pixel-art confession and heart survey experience to customize and send to your crush's iPhone.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

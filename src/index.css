@@ -1,0 +1,198 @@
+@import "tailwindcss";
+
+@theme {
+  --font-pixel: "Silkscreen", monospace;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+
+  /* Alpine Peak Pixel Art Palette */
+  --color-wood-dark: #3B1F0E;
+  --color-wood-mid: #6E3B18;
+  --color-wood-light: #9A5524;
+  --color-brass: #E6B94E;
+  --color-brass-dark: #A6781E;
+  --color-parchment: #FFF9F0;
+  --color-parchment-deep: #F3E5D0;
+  --color-ink: #2A1912;
+  --color-ink-muted: #6C4D3E;
+  --color-rose-heart: #D93B58;
+  --color-rose-dark: #A6203B;
+  --color-alpine-sky: #85B7DE;
+  --color-alpine-dusk: #C996B0;
+  --color-pine: #1E3A47;
+  --color-holly: #2D6A3E;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    background-color: #1D1A2B;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+.font-pixel {
+  font-family: var(--font-pixel);
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pixel-canvas {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Authentic 16-bit wooden chalet RPG plaque */
+.wood-panel {
+  background: linear-gradient(180deg, #86491F 0%, #6E3A17 52%, #592D10 100%);
+  border: 3px solid #2A1408;
+  box-shadow:
+    inset 0 3px 0 #AD6731,
+    inset 0 -3px 0 #3E1E0B,
+    0 6px 0 rgba(18, 12, 24, 0.45);
+}
+
+/* Warm readable RPG parchment card inside wooden framing */
+.parchment-panel {
+  background-color: #FFF9F0;
+  color: #2A1912;
+  border: 3px solid #3B1F0E;
+  box-shadow:
+    inset 0 0 0 2px #EAD7BC,
+    0 6px 0 rgba(25, 16, 28, 0.32);
+}
+
+/* Tactile retro pixel button */
+.pixel-btn-primary {
+  background: linear-gradient(180deg, #E84A66 0%, #CC2E4B 100%);
+  color: #FFFFFF;
+  border: 3px solid #3B111C;
+  box-shadow:
+    inset 0 3px 0 #FF8DA1,
+    inset 0 -3px 0 #911A31,
+    0 4px 0 #26121A;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), filter 120ms ease;
+}
+
+.pixel-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+.pixel-btn-primary:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 #FF8DA1,
+    inset 0 -1px 0 #911A31,
+    0 1px 0 #26121A;
+}
+
+.pixel-btn-wood {
+  background: linear-gradient(180deg, #9C5A28 0%, #764019 100%);
+  color: #FFF8EC;
+  border: 3px solid #2D1608;
+  box-shadow:
+    inset 0 3px 0 #C47B40,
+    inset 0 -3px 0 #4B250C,
+    0 4px 0 rgba(18, 12, 24, 0.45);
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), filter 120ms ease;
+}
+
+.pixel-btn-wood:hover {
+  filter: brightness(1.07);
+}
+
+.pixel-btn-wood:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 #C47B40,
+    inset 0 -1px 0 #4B250C,
+    0 1px 0 rgba(18, 12, 24, 0.45);
+}
+
+.pixel-btn-choice {
+  background-color: #FFFDF9;
+  color: #2A1912;
+  border: 2px solid #5D3318;
+  box-shadow:
+    inset 0 -2px 0 #E9D7BE,
+    0 3px 0 #3B1F0E;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease, border-color 140ms ease;
+}
+
+.pixel-btn-choice:hover {
+  background-color: #FFF2E3;
+  border-color: #B8334D;
+}
+
+.pixel-btn-choice:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #3B1F0E;
+}
+
+.pixel-btn-choice-selected {
+  background-color: #FFE8EC;
+  color: #7A1428;
+  border: 2px solid #C72B48;
+  box-shadow:
+    inset 0 -2px 0 #F7BDC8,
+    0 3px 0 #7A1428;
+}
+
+/* Snow-capped Alpine letter shadow */
+.snow-title-shadow {
+  text-shadow:
+    0 3px 0 #1B3B59,
+    2px 3px 0 #1B3B59,
+    -2px 3px 0 #1B3B59,
+    0 -1px 0 #FFFFFF;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes heartPop {
+  0% {
+    transform: scale(0.75);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 3.2s ease-in-out infinite;
+}
+
+.animate-heart-pop {
+  animation: heartPop 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-heart-pop {
+    animation: none;
+  }
+}
