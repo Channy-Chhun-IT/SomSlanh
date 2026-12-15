@@ -3,6 +3,7 @@ import { Check, Copy, Volume2, VolumeX } from 'lucide-react';
 import { ConfessionPlayer } from './components/ConfessionPlayer';
 import { CreatorStudio } from './components/CreatorStudio';
 import { SheetsSyncPanel } from './components/SheetsSyncPanel';
+import { DEFAULT_CONFESSION } from './data/defaultConfession';
 import type { ConfessionConfig } from './types/confession';
 import {
   buildCompactShareLink,
@@ -16,15 +17,24 @@ import { soundFX } from './utils/sound';
 type AppView = 'PLAY' | 'CUSTOMIZE' | 'SHEETS';
 
 export default function App() {
-  const isRecipientLink = useMemo(() => isRecipientUrlMode(), []);
+  const initialRecipientMode = useMemo(() => isRecipientUrlMode(), []);
+  const [adminUnlocked, setAdminUnlocked] = useState(false);
+  const [logoTapCount, setLogoTapCount] = useState(0);
+  const isRecipientLink = initialRecipientMode && !adminUnlocked;
 
   const [config, setConfig] = useState<ConfessionConfig>(() =>
-    loadDraftConfession()
+    initialRecipientMode ? DEFAULT_CONFESSION : loadDraftConfession()
   );
-  const [loadingUrlQuest, setLoadingUrlQuest] = useState(isRecipientLink);
+  const [loadingUrlQuest, setLoadingUrlQuest] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const p = new URLSearchParams(window.location.search);
+    return p.has('d') || p.has('quest');
+  });
   const [view, setView] = useState<AppView>('PLAY');
   const [soundOn, setSoundOn] = useState(true);
   const [headerCopied, setHeaderCopied] = useState(false);
+  const [precomputedLink, setPrecomputedLink] = useState('');
+  const [manualCopyLink, setManualCopyLink] = useState<string | null>(null);
 
   // Decode compact ?d= or ?play=1 link on mount (100% client-side, zero backend needed)
   useEffect(() => {
@@ -43,6 +53,13 @@ export default function App() {
   useEffect(() => {
     if (!isRecipientLink) {
       saveDraftConfession(config);
+      let active = true;
+      void buildCompactShareLink(config).then((url) => {
+        if (active) setPrecomputedLink(url);
+      });
+      return () => {
+        active = false;
+      };
     }
   }, [config, isRecipientLink]);
 
@@ -53,21 +70,46 @@ export default function App() {
     if (next) soundFX.click();
   };
 
-  const handleHeaderCopyLink = async () => {
+  const handleHeaderCopyLink = () => {
     soundFX.selectChoice();
-    const link = await buildCompactShareLink(config);
+    const link =
+      precomputedLink ||
+      `${window.location.origin}${window.location.pathname}?play=1`;
+
+    let copiedOk = false;
     try {
-      await navigator.clipboard.writeText(link);
-    } catch {
       const el = document.createElement('textarea');
       el.value = link;
+      el.setAttribute('readonly', '');
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
       document.body.appendChild(el);
       el.select();
-      document.execCommand('copy');
+      copiedOk = document.execCommand('copy');
       document.body.removeChild(el);
+    } catch {
+      copiedOk = false;
     }
-    setHeaderCopied(true);
-    setTimeout(() => setHeaderCopied(false), 2400);
+
+    if (!copiedOk && navigator.clipboard?.writeText) {
+      void navigator.clipboard
+        .writeText(link)
+        .then(() => {
+          setHeaderCopied(true);
+          setTimeout(() => setHeaderCopied(false), 2400);
+        })
+        .catch(() => {
+          setManualCopyLink(link);
+        });
+      return;
+    }
+
+    if (copiedOk) {
+      setHeaderCopied(true);
+      setTimeout(() => setHeaderCopied(false), 2400);
+    } else {
+      setManualCopyLink(link);
+    }
   };
 
   return (
@@ -75,12 +117,21 @@ export default function App() {
       {/* Compact Top Bar */}
       <header className="sticky top-0 z-30 h-14 bg-[#2C180D]/95 backdrop-blur-sm border-b-2 border-[#160A04]">
         <div className="h-full max-w-6xl mx-auto px-3.5 sm:px-6 flex items-center justify-between gap-3 sm:gap-8">
-          {/* Zone 1: Brand Wordmark */}
+          {/* Zone 1: Brand Wordmark (tap 5 times to unlock Customize/Sheets on live site) */}
           <button
             type="button"
             onClick={() => {
               soundFX.click();
               setView('PLAY');
+              if (initialRecipientMode && !adminUnlocked) {
+                const next = logoTapCount + 1;
+                if (next >= 5) {
+                  setAdminUnlocked(true);
+                  setLogoTapCount(0);
+                } else {
+                  setLogoTapCount(next);
+                }
+              }
             }}
             className="font-pixel text-base sm:text-lg tracking-tight text-[#FFF4E2] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E6B94E]"
           >
@@ -242,6 +293,41 @@ export default function App() {
           </div>
         )}
       </footer>
+
+      {manualCopyLink && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="wood-panel p-2 max-w-md w-full">
+            <div className="parchment-panel p-5 space-y-3">
+              <h3 className="font-pixel text-sm text-[#2A1912]">
+                Copy Her Link
+              </h3>
+              <p className="text-xs text-[#5C4033]">
+                Your browser blocked automatic copying. Select and copy the link below:
+              </p>
+              <input
+                type="text"
+                readOnly
+                value={manualCopyLink}
+                onFocus={(e) => e.currentTarget.select()}
+                className="w-full min-h-[42px] px-3 py-2 text-xs font-mono-num bg-white border-2 border-[#B99A78] text-[#2A1912]"
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => setManualCopyLink(null)}
+                  className="pixel-btn-primary min-h-[40px] px-4 py-1.5 font-pixel text-xs cursor-pointer"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

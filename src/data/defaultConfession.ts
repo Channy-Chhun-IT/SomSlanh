@@ -193,6 +193,8 @@ export const DEFAULT_CONFESSION: ConfessionConfig = {
   yesHeadline: 'She Said Yes!',
   yesSubmessage:
     "Best quest cleared in history. Send your keepsake card back so I can see every answer you picked — and let's plan our first official date!",
+  sheetWebhookUrl:
+    'https://script.google.com/macros/s/AKfycby9YPHaKWZDHypUgLkISbBqasU6qWEDq0eOqnEKkIUOWy5LS-WDVLJwCfClirRYPiMB/exec',
 };
 
 export const TEASE_REPLIES: string[] = [

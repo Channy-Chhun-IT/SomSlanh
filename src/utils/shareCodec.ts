@@ -99,6 +99,8 @@ export function normalizeConfig(
         : DEFAULT_CONFESSION.quizQuestions,
     heartGauges,
     vibeOptions,
+    sheetWebhookUrl:
+      parsed.sheetWebhookUrl?.trim() || DEFAULT_CONFESSION.sheetWebhookUrl,
   };
 }
 
@@ -133,6 +135,16 @@ interface CompactDiff {
   w?: string; // compact Google Apps Script webhook
 }
 
+function cleanQuestionsForCompare(qs: ConfessionConfig['quizQuestions']) {
+  return qs.map((q) => ({
+    prompt: q.prompt.trim(),
+    options: q.options.map((o) => ({
+      label: o.label.trim(),
+      reaction: o.reaction.trim(),
+    })),
+  }));
+}
+
 /**
  * Builds the shortest possible static-website URL containing ONLY changes from defaults.
  * Zero backend required — works on free *.ai.studio, Vercel, Netlify, GitHub Pages.
@@ -141,41 +153,44 @@ export async function buildCompactShareLink(
   config: ConfessionConfig
 ): Promise<string> {
   const diff: CompactDiff = {};
-  if (config.crushName !== DEFAULT_CONFESSION.crushName) {
-    diff.c = config.crushName;
+  if (config.crushName.trim() !== DEFAULT_CONFESSION.crushName.trim()) {
+    diff.c = config.crushName.trim();
   }
-  if (config.senderName !== DEFAULT_CONFESSION.senderName) {
-    diff.s = config.senderName;
+  if (config.senderName.trim() !== DEFAULT_CONFESSION.senderName.trim()) {
+    diff.s = config.senderName.trim();
   }
-  if (config.questTitle !== DEFAULT_CONFESSION.questTitle) {
-    diff.t = config.questTitle;
+  if (config.questTitle.trim() !== DEFAULT_CONFESSION.questTitle.trim()) {
+    diff.t = config.questTitle.trim();
   }
-  if (config.openingNote !== DEFAULT_CONFESSION.openingNote) {
-    diff.o = config.openingNote;
-  }
-  if (config.confessionLetter !== DEFAULT_CONFESSION.confessionLetter) {
-    diff.l = config.confessionLetter;
-  }
-  if (config.finalQuestion !== DEFAULT_CONFESSION.finalQuestion) {
-    diff.f = config.finalQuestion;
-  }
-  if (config.yesHeadline !== DEFAULT_CONFESSION.yesHeadline) {
-    diff.y = config.yesHeadline;
+  if (config.openingNote.trim() !== DEFAULT_CONFESSION.openingNote.trim()) {
+    diff.o = config.openingNote.trim();
   }
   if (
-    JSON.stringify(config.quizQuestions) !==
-    JSON.stringify(DEFAULT_CONFESSION.quizQuestions)
+    config.confessionLetter.trim() !== DEFAULT_CONFESSION.confessionLetter.trim()
+  ) {
+    diff.l = config.confessionLetter.trim();
+  }
+  if (config.finalQuestion.trim() !== DEFAULT_CONFESSION.finalQuestion.trim()) {
+    diff.f = config.finalQuestion.trim();
+  }
+  if (config.yesHeadline.trim() !== DEFAULT_CONFESSION.yesHeadline.trim()) {
+    diff.y = config.yesHeadline.trim();
+  }
+  if (
+    JSON.stringify(cleanQuestionsForCompare(config.quizQuestions)) !==
+    JSON.stringify(cleanQuestionsForCompare(DEFAULT_CONFESSION.quizQuestions))
   ) {
     diff.q = config.quizQuestions;
   }
   const shrunkHook = shrinkWebhookUrl(config.sheetWebhookUrl);
-  if (shrunkHook) {
+  const defaultHook = shrinkWebhookUrl(DEFAULT_CONFESSION.sheetWebhookUrl);
+  if (shrunkHook && shrunkHook !== defaultHook) {
     diff.w = shrunkHook;
   }
 
   const base = `${window.location.origin}${window.location.pathname}`;
   if (Object.keys(diff).length === 0) {
-    return `${base}?play=1`;
+    return base;
   }
 
   const encoded = await compressString(JSON.stringify(diff));
@@ -185,19 +200,22 @@ export async function buildCompactShareLink(
 export function isRecipientUrlMode(): boolean {
   if (typeof window === 'undefined') return false;
   const params = new URLSearchParams(window.location.search);
-  return (
-    params.has('d') ||
-    params.has('play') ||
-    params.has('quest')
-  );
+  if (params.has('admin')) return false;
+  if (params.has('d') || params.has('play') || params.has('quest')) {
+    return true;
+  }
+  const host = window.location.hostname;
+  const isEditorOrLocal =
+    host.startsWith('ais-dev-') || host === 'localhost' || host === '127.0.0.1';
+  return !isEditorOrLocal;
 }
 
 export async function parseConfigFromCurrentUrl(): Promise<ConfessionConfig | null> {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
 
-  // Ultra-short default play mode
-  if (params.has('play') && !params.has('d')) {
+  // Clean root or ?play=1 mode uses baked-in defaults directly
+  if (!params.has('d') && !params.has('quest')) {
     return DEFAULT_CONFESSION;
   }
 
